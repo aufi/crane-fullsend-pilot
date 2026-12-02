@@ -30,10 +30,14 @@ install -m 755 "$(command -v kubectl)" "$work/kubectl"
 
 namespace=fullsend-smoke
 for profile in src tgt; do
-  # The node IP is routable from the runner. The host kubeconfig's forwarded
-  # loopback endpoint is not reachable from the sandbox.
-  ip=$(minikube ip -p "$profile")
-  [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
+  # OpenShell resolves its host gateway alias to runner loopback on Linux.
+  # Reuse Minikube's existing Docker port mapping instead of exposing a port.
+  endpoint=$(docker port "$profile" 8443/tcp)
+  if [[ ! "$endpoint" =~ ^127\.0\.0\.1:([0-9]+)$ ]]; then
+    echo "Expected a loopback-only Docker API port for $profile." >&2
+    exit 1
+  fi
+  port=${BASH_REMATCH[1]}
   ca=$(kubectl --context="$profile" config view --raw --minify --flatten \
     -o jsonpath='{.clusters[0].cluster.certificate-authority-data}')
   test -n "$ca"
@@ -51,9 +55,11 @@ for profile in src tgt; do
     --from-literal="cluster=$profile"
   token=$(kubectl --context="$profile" -n "$namespace" create token sandbox-reader --duration=20m)
   echo "::add-mask::$token"
-  jq -n --arg profile "$profile" --arg ip "$ip" --arg ca "$ca" --arg ns "$namespace" \
+  jq -n --arg profile "$profile" --arg port "$port" --arg ca "$ca" --arg ns "$namespace" \
     --rawfile token <(printf '%s' "$token") '{
-      cluster: {name: $profile, cluster: {server: ("https://" + $ip + ":8443"), "certificate-authority-data": $ca}},
+      cluster: {name: $profile, cluster: {
+        server: ("https://host.openshell.internal:" + $port),
+        "tls-server-name": "127.0.0.1", "certificate-authority-data": $ca}},
       user: {name: $profile, user: {token: $token}},
       context: {name: $profile, context: {cluster: $profile, user: $profile, namespace: $ns}}
     }' > "$work/$profile.json"
@@ -69,14 +75,17 @@ jq '{version:1,
   filesystem_policy:{include_workdir:true, read_only:["/usr","/lib","/proc","/dev/urandom","/app","/etc","/var/log"], read_write:["/sandbox","/tmp","/dev/null"]},
   landlock:{compatibility:"best_effort"}, process:{run_as_user:"sandbox",run_as_group:"sandbox"},
   network_policies:{minikube:{name:"minikube",binaries:[{path:"/sandbox/workspace/bin/kubectl"}],
-    endpoints:[.clusters[].cluster.server | capture("^https://(?<ip>[0-9.]+):8443$") |
-      {host:.ip,port:8443,protocol:"tcp",tls:"skip",allowed_ips:[(.ip + "/32")]}]}}}' \
+    endpoints:[.clusters[].cluster.server | capture("^https://host\\.openshell\\.internal:(?<port>[0-9]+)$") |
+      {host:"host.openshell.internal",port:(.port|tonumber),protocol:"tcp",tls:"skip"}]}}}' \
   "$work/kubeconfig.json" > "$work/policy.json"
 
 # Prove the same scoped kubeconfig and TLS work from the runner first. This
 # separates setup errors from failures specific to the sandbox network.
 for profile in src tgt; do
+  server=$(kubectl --kubeconfig="$work/kubeconfig.json" --context="$profile" config view --minify \
+    -o jsonpath='{.clusters[0].cluster.server}')
   marker=$(kubectl --kubeconfig="$work/kubeconfig.json" --context="$profile" \
+    --server="${server/host.openshell.internal/127.0.0.1}" \
     --request-timeout=15s get configmap access-probe -o jsonpath='{.data.cluster}')
   [[ "$marker" == "$profile" ]]
 done

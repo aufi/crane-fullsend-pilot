@@ -15,8 +15,9 @@ each cluster. In its test namespace the identity can read pods and the
 `access-probe` ConfigMap. The runner's admin kubeconfig stays on the runner.
 
 The OpenShell policy allows only the staged `kubectl` executable to connect to
-the two minikube node IPs on port 8443. TLS passes through to the cluster and
-`kubectl` verifies the server using the cluster CA. The smoke check reads a
+the two Docker API ports that minikube binds on runner loopback. The sandbox
+uses the `host.openshell.internal` alias. TLS passes through to each cluster
+and `kubectl` verifies the server using the cluster CA. The smoke check reads a
 different marker on each cluster and requires Kubernetes to refuse listing
 Secrets. The runner deletes the sandbox and temporary kubeconfig, then the
 workflow deletes both clusters.
