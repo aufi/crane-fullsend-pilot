@@ -1,0 +1,50 @@
+name: Fullsend minikube smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  minikube-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Start source and target clusters
+        uses: ./.github/actions/setup-minikube-clusters
+        with:
+          driver: docker
+          cpus: "2"
+          memory: "4096"
+          create_users: "true"
+          enable_olm: "false"
+
+      - name: Verify cluster APIs and test identities
+        shell: bash
+        run: |
+          for profile in src tgt; do
+            kubectl --context="$profile" --request-timeout=15s get --raw=/readyz
+            username="$(kubectl --context="${profile}-dev" --request-timeout=15s \
+              auth whoami -o jsonpath='{.status.userInfo.username}')"
+            if [[ "$username" != dev ]]; then
+              echo "::error::Expected dev identity for the ${profile}-dev context"
+              exit 1
+            fi
+          done
+
+      - name: Delete test clusters
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          if command -v minikube >/dev/null; then
+            status=0
+            for profile in src tgt; do
+              minikube delete -p "$profile" || status=1
+            done
+            exit "$status"
+          fi
