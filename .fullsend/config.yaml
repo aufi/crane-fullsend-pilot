@@ -1,4 +1,4 @@
-# Fullsend v0.55.0 pilot using EnMaaS DeepSeek after the triage smoke test.
+# Fullsend v0.58.0 pilot using the OpenAI API via FULLSEND_OPENAI_API_KEY.
 version: "1"
 forge: github
 runtime: pi
@@ -14,21 +14,13 @@ tracker:
       repos:
         - fullsend-ai/fullsend
 
-inference:
-  gateway:
-    url: https://api.enmaas.devshift.net
-    auth: api-key
-    models:
-      rits/deepseek-ai/DeepSeek-V4.1-Flash-1017:
-        api: openai-completions
-
 agents:
   - name: triage
     source: harness/triage.yaml
     enabled: true
     runtime: pi
-    model: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-    effort: high
+    model: openai/gpt-5.6-luna
+    effort: low
     trigger: >-
       event.transition.kind == "comment_added"
       && has(event.transition.comment.command)
@@ -38,38 +30,38 @@ agents:
     source: harness/review.yaml
     enabled: true
     runtime: pi
-    model: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-    effort: high
+    model: openai/gpt-5.6-luna
+    effort: low
     subagents:
-      default: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      challenger: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      correctness: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      cross-repo-contracts: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      docs-currency: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      intent-coherence: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      risk-assessment: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      security: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      security-triage: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      style-conventions: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-      user-experience: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
+      default: openai/gpt-5.6-luna
+      challenger: openai/gpt-5.6-luna
+      correctness: openai/gpt-5.6-luna
+      cross-repo-contracts: openai/gpt-5.6-luna
+      docs-currency: openai/gpt-5.6-luna
+      intent-coherence: openai/gpt-5.6-luna
+      risk-assessment: openai/gpt-5.6-luna
+      security: openai/gpt-5.6-luna
+      security-triage: openai/gpt-5.6-luna
+      style-conventions: openai/gpt-5.6-luna
+      user-experience: openai/gpt-5.6-luna
   - name: code
-    source: https://raw.githubusercontent.com/fullsend-ai/agents/3b40ac718d29c3190b71e68447b9f4e938f19974/harness/code.yaml#sha256=198b71dd86ef14c5244578ebaffb862b4c62de1c513ece01c0fb51fef1630f37
-    ref: v0.55.0
+    source: https://raw.githubusercontent.com/fullsend-ai/agents/8f5ebd4ad8021d6d593e1f692e81bb22ce2549da/harness/code.yaml#sha256=1f5654a5d2f5f2b189126b7341e51496b82dc77749ec7a4d90221e32bb3809f0
+    ref: v0.58.0
     enabled: true
     runtime: pi
-    model: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-    effort: high
+    model: openai/gpt-6.1-terra
+    effort: low
     subagents:
-      default: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
+      default: openai/gpt-5.6-luna
   - name: fix
-    source: https://raw.githubusercontent.com/fullsend-ai/agents/3b40ac718d29c3190b71e68447b9f4e938f19974/harness/fix.yaml#sha256=3f24d7199b3da8a17971a3b5713c599f7aba40f9f5acfec044896bec9636b8f7
-    ref: v0.55.0
+    source: https://raw.githubusercontent.com/fullsend-ai/agents/8f5ebd4ad8021d6d593e1f692e81bb22ce2549da/harness/fix.yaml#sha256=c4e9e2299cbbf11f27c99c75fc0f314e917a602f8126febe0c1ff040de8b6eb3
+    ref: v0.58.0
     enabled: true
     runtime: pi
-    model: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
-    effort: high
+    model: openai/gpt-6.1-terra
+    effort: low
     subagents:
-      default: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
+      default: openai/gpt-5.6-luna
   - name: retro
     enabled: false
   - name: prioritize
