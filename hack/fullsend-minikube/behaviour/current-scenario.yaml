@@ -1,0 +1,7 @@
+ops:
+  - description: Check that Fullsend staged kubectl
+    op: assert_file
+    args: bin/kubectl
+  - description: Check that Fullsend staged the test kubeconfig
+    op: assert_file
+    args: minikube-kubeconfig.json

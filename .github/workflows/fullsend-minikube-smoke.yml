@@ -2,6 +2,11 @@ name: Fullsend minikube smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      sandbox:
+        description: Also verify Kubernetes access from a Fullsend sandbox
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -9,7 +14,7 @@ permissions:
 jobs:
   minikube-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -36,6 +41,17 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Install the Fullsend sandbox runtime
+        if: inputs.sandbox
+        uses: fullsend-ai/fullsend@c34159a7bda2872758778b456b6fb9b9e211bd62 # v0.58.0
+        with:
+          agent: __install_only__
+          version: v0.58.0
+
+      - name: Verify access from the Fullsend sandbox
+        if: inputs.sandbox
+        run: bash hack/fullsend-minikube/smoke.sh
 
       - name: Delete test clusters
         if: ${{ always() }}

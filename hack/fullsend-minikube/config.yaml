@@ -1,0 +1,6 @@
+version: "1"
+forge: github
+runtime: dummy
+agents:
+  - name: minikube-smoke
+    source: harness.yaml
