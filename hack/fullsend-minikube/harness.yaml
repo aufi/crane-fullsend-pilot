@@ -3,12 +3,18 @@ image: ghcr.io/fullsend-ai/fullsend-code@sha256:0548bcd89b448bfa00ccaba9e6370079
 policy: policy.json
 role: review
 readonly_repo: true
-timeout_minutes: 5
+timeout_minutes: 20
+providers:
+  - openai
 host_files:
   - src: kubectl
     dest: /sandbox/workspace/bin/kubectl
   - src: kubeconfig.json
     dest: /sandbox/workspace/minikube-kubeconfig.json
+  - src: e2e-task.txt
+    dest: /sandbox/workspace/e2e-task.txt
+    optional: true
 env:
   sandbox:
     KUBECONFIG: /sandbox/workspace/minikube-kubeconfig.json
+    CRANE_E2E_ACCESS: "${CRANE_E2E_ACCESS}"

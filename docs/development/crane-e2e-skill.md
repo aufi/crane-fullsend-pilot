@@ -1,6 +1,6 @@
-# Using the Crane E2E Claude Code skill
+# Using the Crane E2E skill
 
-The project skill at `.claude/skills/crane-e2e-tests/SKILL.md` gives Claude Code repository-specific instructions for creating, changing, reviewing, and debugging Crane end-to-end tests.
+The project skill at `.agents/skills/crane-e2e-tests/SKILL.md` gives Fullsend and Claude Code repository-specific instructions for creating, changing, reviewing, and debugging Crane end-to-end tests. Claude Code finds the same file through `.claude/skills`.
 
 It covers:
 
@@ -19,7 +19,7 @@ It covers:
 The skill is stored in the repository. Team members receive it when they check out a revision that contains:
 
 ```text
-.claude/skills/crane-e2e-tests/SKILL.md
+.agents/skills/crane-e2e-tests/SKILL.md
 ```
 
 Start Claude Code from the Crane repository root:
@@ -51,6 +51,16 @@ To request the skill explicitly, invoke it by name:
 ```
 
 Then describe the task in the same message or the next message.
+
+## Inspecting minikube from Fullsend
+
+Run **Fullsend minikube smoke** with an `e2e_task`. The workflow provides
+`kubectl` and a kubeconfig for the disposable `src` and `tgt` clusters. Set
+`cluster_admin=true` for tasks that create workloads or other cluster resources;
+access defaults to read-only. Regular `/fs-code` and `/fs-fix` jobs do not
+receive those clusters. See the [workflow notes](../../hack/fullsend-minikube/README.md)
+for an example. Report what actually ran: a Kubernetes API probe does not
+count as a Ginkgo migration test.
 
 ## Recommended requests
 
@@ -183,6 +193,6 @@ Add scenario-specific flags such as `--plugin-dir`, `--cloud-storage`, or `--rcl
 
 ## Maintaining the skill
 
-Update `.claude/skills/crane-e2e-tests/SKILL.md` when the suite changes its directory layout, flags, framework abstractions, composite action, or external dependencies.
+Update `.agents/skills/crane-e2e-tests/SKILL.md` when the suite changes its directory layout, flags, framework abstractions, composite action, or external dependencies.
 
 Keep this document focused on team usage. Put detailed implementation rules in the skill itself so Claude Code receives them during execution.

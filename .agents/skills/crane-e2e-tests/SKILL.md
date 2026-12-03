@@ -1,6 +1,6 @@
 ---
 name: crane-e2e-tests
-description: Create, change, review, and debug Crane end-to-end tests under e2e-tests/, including Ginkgo scenarios, k8s-apps-deployer setup, plugin builds, fixtures, composite-action wiring, and result validation.
+description: Create, change, review, and debug Crane end-to-end tests using live source and target minikube clusters when available. Covers Ginkgo, k8s-apps-deployer, plugins, fixtures, and CI verification.
 ---
 
 # Crane E2E tests
@@ -31,6 +31,40 @@ The retained `run-crane-e2e-tier` composite action documents the normal CI setup
 5. Ginkgo passes arguments after `--` to the suite's Go flags.
 
 `K8sDeployApp` runs `k8sdeploy deploy`, `validate`, and `remove`. If the binary has a path, it prepends that directory to `PATH` so `ansible-playbook` from the same virtualenv remains available. Do not replace this wrapper with raw commands unless the test needs behavior the wrapper cannot express.
+
+## Use minikube from a Fullsend sandbox
+
+If `CRANE_E2E_ACCESS` is `minikube-cluster-admin` or `minikube-read-only`, use
+the injected `KUBECONFIG` and `kubectl`. Check both contexts explicitly before
+working with cluster resources:
+
+```bash
+kubectl --context=src -n fullsend-smoke --request-timeout=15s get configmap access-probe -o jsonpath='{.data.cluster}{"\n"}'
+kubectl --context=tgt -n fullsend-smoke --request-timeout=15s get configmap access-probe -o jsonpath='{.data.cluster}{"\n"}'
+kubectl --context=src -n fullsend-smoke --request-timeout=15s get pods -o wide
+kubectl --context=tgt -n fullsend-smoke --request-timeout=15s get pods -o wide
+```
+
+The ConfigMaps should identify `src` and `tgt` respectively. Use the context
+that matches the relevant side of the migration. Report the context, namespace,
+and observed resource state or API error. Treat timeouts, TLS errors and
+`Forbidden` as distinct results; a failed request does not prove a resource is
+absent. Do not dump the kubeconfig or credentials.
+
+- With `minikube-cluster-admin`, use `kubectl --context=src` and
+  `kubectl --context=tgt` to create fixtures, run the scenario, inspect the
+  resulting state, and clean up the resources you created. Use a fresh
+  namespace for each attempt; keep `fullsend-smoke` for the workflow's probes
+  and service accounts. For Ginkgo, follow the focused invocation below with
+  the supplied admin contexts. The network policy also allows the `crane`,
+  `tier0.test`, and `tier1.test` executables to reach both APIs. Check for
+  `k8sdeploy`, plugins, and other scenario dependencies before starting. Do not
+  pass `src` or `tgt` as a substitute for a non-admin context in an RBAC test.
+- With `minikube-read-only`, only read pods and the probe ConfigMap. Report
+  inspection separately from a successful Ginkgo scenario.
+- If the marker is unset in a Fullsend run, use CI evidence and cluster-free
+  checks. Do not use an unrelated default context or assume an earlier job's
+  clusters are still running.
 
 ## Choose the test boundary
 
@@ -105,12 +139,13 @@ ginkgo run -v -r --focus-file="$TEST_FILE" e2e-tests/tests -- \
   --crane-bin="$PWD/crane" \
   --source-context=src \
   --target-context=tgt \
-  --source-nonadmin-context=src-dev \
-  --target-nonadmin-context=tgt-dev \
   --verbose-logs
 ```
 
 Add scenario-specific flags such as `--plugin-dir`, `--cloud-storage`, or `--rclone-config-file` only when required.
+For RBAC scenarios, pass `--source-nonadmin-context=src-dev` and
+`--target-nonadmin-context=tgt-dev` only when those separate credentials exist
+in the active kubeconfig.
 
 Do not use an unqualified `go test ./...` as a local unit-test command. It also runs the Ginkgo E2E suites under `e2e-tests/tests/tier0` and `e2e-tests/tests/tier1`. Some specs require configured clusters, binaries, or suite flags and can fail when that setup is unavailable. Report separately which compile and unit checks passed and whether cluster-backed execution ran.
 

@@ -7,6 +7,13 @@ on:
         description: Also verify Kubernetes access from a Fullsend sandbox
         type: boolean
         default: false
+      e2e_task:
+        description: Optional E2E task for a Fullsend agent
+        type: string
+      cluster_admin:
+        description: Grant the sandbox cluster-admin on both disposable minikube clusters
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,14 +50,18 @@ jobs:
           done
 
       - name: Install the Fullsend sandbox runtime
-        if: inputs.sandbox
+        if: inputs.sandbox || inputs.cluster_admin || inputs.e2e_task != ''
         uses: fullsend-ai/fullsend@c34159a7bda2872758778b456b6fb9b9e211bd62 # v0.58.0
         with:
           agent: __install_only__
           version: v0.58.0
 
       - name: Verify access from the Fullsend sandbox
-        if: inputs.sandbox
+        if: inputs.sandbox || inputs.cluster_admin || inputs.e2e_task != ''
+        env:
+          CRANE_E2E_CLUSTER_ADMIN: ${{ inputs.cluster_admin }}
+          CRANE_E2E_TASK: ${{ inputs.e2e_task }}
+          OPENAI_API_KEY: ${{ inputs.e2e_task != '' && secrets.FULLSEND_OPENAI_API_KEY || '' }}
         run: bash hack/fullsend-minikube/smoke.sh
 
       - name: Delete test clusters
