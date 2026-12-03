@@ -2,10 +2,11 @@ agent: agent.md
 image: ghcr.io/fullsend-ai/fullsend-code@sha256:0548bcd89b448bfa00ccaba9e63700791b22d2e57b9f86da9bb310ee9e8087ef
 policy: policy.json
 role: review
-readonly_repo: true
+readonly_repo: false
 timeout_minutes: 20
 providers:
   - openai
+  - package-registries
 host_files:
   - src: kubectl
     dest: /sandbox/workspace/bin/kubectl
