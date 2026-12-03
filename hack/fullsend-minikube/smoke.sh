@@ -113,7 +113,10 @@ for profile in src tgt; do
 done
 
 if "$prepare_only"; then
-  printf 'KUBECONFIG=/sandbox/workspace/minikube-kubeconfig.json\nCRANE_E2E_ACCESS=%s\n' "$access" > "$work/minikube.env"
+  # Fullsend's pi launcher preserves shell export semantics for .env.d files.
+  # These values must reach pi and the commands it starts.
+  printf 'export KUBECONFIG=/sandbox/workspace/minikube-kubeconfig.json\nexport CRANE_E2E_ACCESS=%s\n' \
+    "$access" > "$work/minikube.env"
   exit 0
 fi
 
