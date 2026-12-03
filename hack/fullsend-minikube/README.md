@@ -48,6 +48,18 @@ Fullsend dispatch and creates no PRs or comments. Tests that depend on extra
 tools, plugins, ingress, or separate non-admin identities still need those
 prerequisites.
 
+### Develop and test Go code in the sandbox
+
+The task runs in a writable sandbox checkout with Go preinstalled. The
+`package-registries` provider allows public Go module and checksum downloads,
+including redirects to the Go module archive host. For live tests, choose
+`cluster_admin=true` and build the CLI as `/tmp/crane`. The sandbox network
+policy allows `crane`, the tier test executables, and the staged `kubectl` to
+reach the two Kubernetes API endpoints. See the
+[focused Go test commands](../../.agents/skills/crane-e2e-tests/SKILL.md#build-and-run-a-focused-go-spec).
+The sandbox checkout is temporary; use the issue-driven coder flow to publish
+source changes.
+
 ## Start a coder run from an issue
 
 Add the `e2e-minikube` label to the issue, then comment `/fs-code` as a user

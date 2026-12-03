@@ -66,6 +66,26 @@ absent. Do not dump the kubeconfig or credentials.
   checks. Do not use an unrelated default context or assume an earlier job's
   clusters are still running.
 
+### Build and run a focused Go spec
+
+The minikube development sandbox has Go and can fetch public Go modules through
+the standard module proxy and checksum database. Build the current checkout
+and keep the executable basename `crane` so the sandbox policy permits its API
+calls. The following example runs one source-only spec without relying on a
+separate Ginkgo CLI installation. Set the package and focus to the spec in
+your checkout:
+
+```bash
+go build -o /tmp/crane .
+go test -count=1 ./e2e-tests/tests/tier0 -run '^TestE2E$' -args \
+  --ginkgo.focus='<unique spec description>' \
+  --crane-bin=/tmp/crane --source-context=src --verbose-logs
+```
+
+Pass `--target-context=tgt` when the spec also uses the target. Confirm the
+Ginkgo summary reports that the intended spec ran. A dependency download or
+compilation failure is separate from a test assertion failure.
+
 ## Choose the test boundary
 
 Use a live migration scenario when both clusters support the source and target APIs. Start with `NewMigrationScenario`, `NewScenarioPaths`, `PrepareSourceApp`, `RunCranePipelineWithChecks`, and `ApplyOutputToTarget`.
