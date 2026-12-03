@@ -9,37 +9,36 @@ case "${CRANE_E2E_CLUSTER_ADMIN:-false}" in
 esac
 export CRANE_E2E_ACCESS="$access"
 
-# This job owns a fresh gateway and both disposable cluster profiles.
-names=$(openshell sandbox list --names)
-if [[ -n "$names" ]]; then
-  echo 'Expected an empty OpenShell gateway for the smoke job.' >&2
-  exit 1
-fi
-work=$(mktemp -d "${RUNNER_TEMP:?}/fullsend-minikube.XXXXXXXX")
-cleanup() {
-  local rc=$? name names
-  if names=$(openshell sandbox list --names); then
-    while IFS= read -r name; do
-      [[ -z "$name" ]] || openshell sandbox delete "$name" || rc=1
-    done <<< "$names"
-  else
-    rc=1
+prepare_only=false
+if [[ ${1:-} == --prepare ]]; then
+  prepare_only=true
+  work=${2:?expected staging directory}
+  mkdir -m 700 -- "$work"
+else
+  # This job owns a fresh gateway and both disposable cluster profiles.
+  names=$(openshell sandbox list --names)
+  if [[ -n "$names" ]]; then
+    echo 'Expected an empty OpenShell gateway for the smoke job.' >&2
+    exit 1
   fi
-  rm -rf -- "$work" || rc=1
-  exit "$rc"
-}
-trap cleanup EXIT
+  work=$(mktemp -d "${RUNNER_TEMP:?}/fullsend-minikube.XXXXXXXX")
+  cleanup() {
+    local rc=$? name names
+    if names=$(openshell sandbox list --names); then
+      while IFS= read -r name; do
+        [[ -z "$name" ]] || openshell sandbox delete "$name" || rc=1
+      done <<< "$names"
+    else
+      rc=1
+    fi
+    rm -rf -- "$work" || rc=1
+    exit "$rc"
+  }
+  trap cleanup EXIT
+fi
 
 fixtures=$(dirname "${BASH_SOURCE[0]}")
-cp "$fixtures"/{config.yaml,harness.yaml,agent.md} "$work/"
-cp -R "$fixtures/behaviour" "$work/"
 install -m 755 "$(command -v kubectl)" "$work/kubectl"
-run_args=()
-if [[ -n "${CRANE_E2E_TASK:-}" ]]; then
-  : "${OPENAI_API_KEY:?FULLSEND_OPENAI_API_KEY is required for an E2E task}"
-  printf '%s\n' "$CRANE_E2E_TASK" > "$work/e2e-task.txt"
-  run_args=(--runtime pi --model openai/gpt-6.1-terra --effort low)
-fi
 
 namespace=fullsend-smoke
 for profile in src tgt; do
@@ -109,6 +108,20 @@ for profile in src tgt; do
     --request-timeout=15s get configmap access-probe -o jsonpath='{.data.cluster}')
   [[ "$marker" == "$profile" ]]
 done
+
+if "$prepare_only"; then
+  printf 'KUBECONFIG=/sandbox/workspace/minikube-kubeconfig.json\nCRANE_E2E_ACCESS=%s\n' "$access" > "$work/minikube.env"
+  exit 0
+fi
+
+cp "$fixtures"/{config.yaml,harness.yaml,agent.md} "$work/"
+cp -R "$fixtures/behaviour" "$work/"
+run_args=()
+if [[ -n "${CRANE_E2E_TASK:-}" ]]; then
+  : "${OPENAI_API_KEY:?FULLSEND_OPENAI_API_KEY is required for an E2E task}"
+  printf '%s\n' "$CRANE_E2E_TASK" > "$work/e2e-task.txt"
+  run_args=(--runtime pi --model openai/gpt-6.1-terra --effort low)
+fi
 
 fullsend run minikube-smoke --fullsend-dir "$work" --target-repo "$GITHUB_WORKSPACE" \
   --output-dir "$work/output" --keep-sandbox "${run_args[@]}"
