@@ -88,9 +88,12 @@ jq -s '{apiVersion:"v1", kind:"Config", clusters:map(.cluster), users:map(.user)
 rm -- "$work/src.json" "$work/tgt.json"
 
 # TCP passthrough keeps TLS verification between kubectl and each API server.
+# OpenShell must refuse to start an admin sandbox if Landlock cannot enforce
+# the filesystem policy.
 jq --arg access "$access" '{version:1,
   filesystem_policy:{include_workdir:true, read_only:["/usr","/lib","/proc","/dev/urandom","/app","/etc","/var/log"], read_write:["/sandbox","/tmp","/dev/null"]},
-  landlock:{compatibility:"best_effort"}, process:{run_as_user:"sandbox",run_as_group:"sandbox"},
+  landlock:{compatibility:(if $access == "minikube-cluster-admin" then "hard_requirement" else "best_effort" end)},
+  process:{run_as_user:"sandbox",run_as_group:"sandbox"},
   network_policies:{minikube:{name:"minikube",
     binaries:(["/sandbox/workspace/bin/kubectl"] + (if $access == "minikube-cluster-admin" then
       ["**/crane", "**/tier0.test", "**/tier1.test"] else [] end) | map({path:.})),
