@@ -54,13 +54,15 @@ Then describe the task in the same message or the next message.
 
 ## Inspecting minikube from Fullsend
 
-Run **Fullsend minikube smoke** with an `e2e_task`. The workflow provides
-`kubectl` and a kubeconfig for the disposable `src` and `tgt` clusters. Set
-`cluster_admin=true` for tasks that create workloads or other cluster resources;
-access defaults to read-only. Regular `/fs-code` and `/fs-fix` jobs do not
-receive those clusters. See the [workflow notes](../../hack/fullsend-minikube/README.md)
-for an example. Report what actually ran: a Kubernetes API probe does not
-count as a Ginkgo migration test.
+For issue-driven E2E work, add `e2e-minikube` to the issue and have someone with
+repository write access comment `/fs-code`. The coder job prepares `src` and
+`tgt` on its own GitHub-hosted runner before starting the sandbox. The E2E
+skill uses the injected `CRANE_E2E_ACCESS` and kubeconfig. Unlabeled `/fs-code`,
+automatic `ready-to-code` dispatch, and `/fs-fix` continue without minikube.
+
+For a standalone check, use **Fullsend minikube smoke** with `e2e_task` and,
+when writes are needed, `cluster_admin=true`. See the [workflow notes](../../hack/fullsend-minikube/README.md).
+A Kubernetes API probe does not count as a Ginkgo migration test.
 
 ## Recommended requests
 

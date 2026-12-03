@@ -47,3 +47,13 @@ cluster, and deletes the probe namespaces. The harness lives outside regular
 Fullsend dispatch and creates no PRs or comments. Tests that depend on extra
 tools, plugins, ingress, or separate non-admin identities still need those
 prerequisites.
+
+## Start a coder run from an issue
+
+Add the `e2e-minikube` label to the issue, then comment `/fs-code` as a user
+with repository write access. The coder pre-script provisions the two clusters
+in that job and stages `kubectl` and the temporary admin kubeconfig. Fullsend
+still uses its regular code validation and PR publishing. Provisioning failure
+stops the run before the agent starts. The GitHub-hosted runner is discarded
+after the job, including its clusters. Tokens are requested for 50 minutes;
+run live checks early, especially if the agent needs another iteration.

@@ -1,0 +1,13 @@
+# Fleet base policy for ordinary coder runs. Before an E2E sandbox starts,
+# the pre-script replaces this with the generated cluster-admin policy, which
+# requires Landlock and permits this job's minikube API endpoints.
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only: [/usr, /lib, /proc, /dev/urandom, /app, /etc, /var/log]
+  read_write: [/sandbox, /tmp, /dev/null]
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
