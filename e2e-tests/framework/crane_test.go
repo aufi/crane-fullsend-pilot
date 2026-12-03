@@ -5,6 +5,24 @@ import (
 	"testing"
 )
 
+func TestBuildExportArgsGroupKind(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts ExportOptions
+		want []string
+	}{
+		{"include", ExportOptions{IncludeGK: []string{"apps/Deployment", "v1/ConfigMap"}}, []string{"export", "--context", "src", "--include-gk", "apps/Deployment", "--include-gk", "v1/ConfigMap"}},
+		{"exclude", ExportOptions{ExcludeGK: []string{"apps/Deployment"}}, []string{"export", "--context", "src", "--exclude-gk", "apps/Deployment"}},
+		{"none", ExportOptions{}, []string{"export", "--context", "src"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := buildExportArgs("src", tc.opts); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("buildExportArgs() = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestBuildTransferPVCArgs(t *testing.T) {
 	tests := []struct {
 		name string
