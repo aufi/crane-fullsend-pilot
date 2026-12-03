@@ -48,6 +48,8 @@ type ExportOptions struct {
 	Namespace        string
 	ExportDir        string
 	LabelSelector    string
+	IncludeGK        []string
+	ExcludeGK        []string
 	CRDSkipGroups    []string
 	CRDIncludeGroups []string
 	AsExtras         string
@@ -82,7 +84,20 @@ type ApplyOptions struct {
 
 // Export runs crane export for a namespace into the given export directory.
 func (c CraneRunner) Export(opts ExportOptions) error {
-	args := []string{"export", "--context", c.SourceContext}
+	args := buildExportArgs(c.SourceContext, opts)
+	logVerboseCommand(c.Bin, args)
+	cmd := exec.Command(c.Bin, args...)
+	cmd.Dir = c.WorkDir
+	out, err := cmd.CombinedOutput()
+	logVerboseOutput("crane export", out)
+	if err != nil {
+		return fmt.Errorf("crane export failed: %v, output: %s", err, string(out))
+	}
+	return nil
+}
+
+func buildExportArgs(context string, opts ExportOptions) []string {
+	args := []string{"export", "--context", context}
 
 	if opts.Namespace != "" {
 		args = append(args, "--namespace", opts.Namespace)
@@ -92,6 +107,12 @@ func (c CraneRunner) Export(opts ExportOptions) error {
 	}
 	if opts.LabelSelector != "" {
 		args = append(args, "--label-selector", opts.LabelSelector)
+	}
+	for _, gk := range opts.IncludeGK {
+		args = append(args, "--include-gk", gk)
+	}
+	for _, gk := range opts.ExcludeGK {
+		args = append(args, "--exclude-gk", gk)
 	}
 	for _, g := range opts.CRDSkipGroups {
 		args = append(args, "--crd-skip-group", g)
@@ -111,15 +132,7 @@ func (c CraneRunner) Export(opts ExportOptions) error {
 	if opts.Overwrite {
 		args = append(args, "--overwrite")
 	}
-	logVerboseCommand(c.Bin, args)
-	cmd := exec.Command(c.Bin, args...)
-	cmd.Dir = c.WorkDir
-	out, err := cmd.CombinedOutput()
-	logVerboseOutput("crane export", out)
-	if err != nil {
-		return fmt.Errorf("crane export failed: %v, output: %s", err, string(out))
-	}
-	return nil
+	return args
 }
 
 // Transform runs crane transform from export directory to transform directory.
